@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SearchBar, Button } from '@rneui/themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
-import { useVault, isNewRepo } from '../store';
+import { useVault, isNewRepo, formatSyncTime } from '../store';
 import { searchRepos, shortName } from '../shelves';
 import ShelfTile from '../components/ShelfTile';
 import RepoCard from '../components/RepoCard';
@@ -13,7 +13,7 @@ import { palette, radii, spacing } from '../theme';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { loaded, categories, repos } = useVault();
+  const { loaded, categories, repos, lastSync, syncing, refreshVault } = useVault();
   const [query, setQuery] = useState('');
   const [managing, setManaging] = useState(false);
 
@@ -133,10 +133,18 @@ export default function HomeScreen() {
                   buttonStyle={styles.manageBtn}
                   titleStyle={styles.manageBtnTitle}
                 />
-                <Text style={styles.footer}>
-                  {repos.length} repos · {categories.length} shelves · saved on this
-                  phone
-                </Text>
+                <Pressable
+                  onPress={refreshVault}
+                  accessibilityLabel="Refresh the vault list"
+                >
+                  <Text style={styles.footer}>
+                    {syncing
+                      ? 'Syncing the vault…'
+                      : lastSync
+                        ? `${repos.length} repos · ${categories.length} shelves · updated ${formatSyncTime(lastSync)} — tap to refresh`
+                        : `${repos.length} repos · ${categories.length} shelves · saved on this phone — tap to retry`}
+                  </Text>
+                </Pressable>
               </View>
             )}
       </ScrollView>
